@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RESET MASTER</string>
+    <string name="admin_label">RESET MASTER device administrator</string>
+    <string name="admin_description">Allows an authorized device owner to perform a factory reset after explicit confirmation.</string>
+</resources>
