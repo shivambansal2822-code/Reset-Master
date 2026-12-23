@@ -72,20 +72,21 @@ class MainActivity : Activity() {
         if (::status.isInitialized) refreshStatus()
     }
 
-    private fun isDeviceOwner() = dpm.isDeviceOwnerApp(packageName)
+    private fun hasAuthorizedWipePermission(): Boolean =
+        dpm.isDeviceOwnerApp(packageName) || dpm.isAdminActive(admin)
 
     private fun refreshStatus() {
         when {
-            isDeviceOwner() -> {
+            dpm.isDeviceOwnerApp(packageName) -> {
                 status.text = "Status: Device Owner active. Authorized reset is available."
                 reset.isEnabled = true
             }
             dpm.isAdminActive(admin) -> {
-                status.text = "Administrator enabled, but Device Owner access is required."
-                reset.isEnabled = false
+                status.text = "Status: Device Administrator active. Authorized reset is available."
+                reset.isEnabled = true
             }
             else -> {
-                status.text = "Not provisioned. Device Owner provisioning is required to reset."
+                status.text = "Status: Device Administrator is not active. Tap Enable device administrator and approve the Android prompt."
                 reset.isEnabled = false
             }
         }
@@ -98,14 +99,14 @@ class MainActivity : Activity() {
         }
         val intent = android.content.Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
             putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin)
-            putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, "Activate only if you are authorized to manage this device.")
+            putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, "This permission allows RESET MASTER to erase this device after your explicit confirmation.")
         }
         startActivity(intent)
     }
 
     private fun confirmFactoryReset() {
-        if (!isDeviceOwner()) {
-            Toast.makeText(this, "Device Owner provisioning is required.", Toast.LENGTH_LONG).show()
+        if (!hasAuthorizedWipePermission()) {
+            Toast.makeText(this, "Activate RESET MASTER as a device administrator first.", Toast.LENGTH_LONG).show()
             refreshStatus()
             return
         }
@@ -119,8 +120,8 @@ class MainActivity : Activity() {
 
     @Suppress("DEPRECATION")
     private fun performFactoryReset() {
-        if (!isDeviceOwner()) {
-            Toast.makeText(this, "Reset blocked: app is not Device Owner.", Toast.LENGTH_LONG).show()
+        if (!hasAuthorizedWipePermission()) {
+            Toast.makeText(this, "Reset blocked: activate device administrator first.", Toast.LENGTH_LONG).show()
             return
         }
         try {
